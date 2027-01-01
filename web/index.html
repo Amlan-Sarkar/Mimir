@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mimir — Understand Everything</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">M</div>
+        <div>
+          <div class="brand-title">Mimir <span class="badge-alpha">ALPHA</span></div>
+          <div class="brand-sub">Understand everything</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-item active" data-view="home">
+          <span class="nav-icon">⌂</span>
+          <span>Home</span>
+        </button>
+        <button class="nav-item" data-view="capture">
+          <span class="nav-icon">◉</span>
+          <span>Capture</span>
+        </button>
+        <button class="nav-item" data-view="library">
+          <span class="nav-icon">▤</span>
+          <span>Library</span>
+        </button>
+        <button class="nav-item" data-view="tasks">
+          <span class="nav-icon">✓</span>
+          <span>Tasks</span>
+          <span class="nav-count" id="nav-task-count">0</span>
+        </button>
+        <button class="nav-item" data-view="ask">
+          <span class="nav-icon">✦</span>
+          <span>Ask AI</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="provider-pill" id="sidebar-provider-pill">Local Offline Brain</div>
+        <button class="btn btn-ghost btn-sm" id="open-settings-btn">AI &amp; Vault Settings</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-area">
+      <header class="topbar">
+        <div>
+          <h1 id="view-heading">Home</h1>
+          <p class="subtitle" id="view-subtitle">Give it information. Get understanding.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary btn-sm" id="quick-capture-btn">+ Capture</button>
+          <button class="btn btn-primary btn-sm" id="quick-mic-btn">● Live Mic</button>
+        </div>
+      </header>
+
+      <!-- HOME VIEW -->
+      <section class="view active" id="view-home">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Knowledge Items</div>
+            <div class="stat-value" id="stat-items">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Voice Sessions</div>
+            <div class="stat-value" id="stat-voice">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Pending Actions</div>
+            <div class="stat-value accent-amber" id="stat-pending">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Decisions Tracked</div>
+            <div class="stat-value accent-emerald" id="stat-decisions">0</div>
+          </div>
+        </div>
+
+        <div class="home-split">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Pending Actions</h2>
+              <button class="link-btn" data-jump="tasks">Open Tasks →</button>
+            </div>
+            <div id="home-pending-tasks" class="stack-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Recent Knowledge</h2>
+              <button class="link-btn" data-jump="library">Browse Library →</button>
+            </div>
+            <div id="home-recent-items" class="stack-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CAPTURE VIEW -->
+      <section class="view" id="view-capture">
+        <div class="capture-grid">
+          <!-- Live Microphone Intelligence -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Live Microphone Intelligence</h2>
+                <p class="muted">Speak naturally — Mimir extracts topics, decisions, deadlines &amp; tasks as you talk.</p>
+              </div>
+              <span class="mic-status" id="mic-status">Ready</span>
+            </div>
+
+            <div class="mic-controls">
+              <button class="btn btn-primary" id="mic-toggle-btn">Start Recording</button>
+              <button class="btn btn-secondary" id="mic-pause-btn" disabled>Pause</button>
+              <button class="btn btn-ghost" id="mic-demo-btn">Load Sample</button>
+              <button class="btn btn-ghost" id="mic-clear-btn">Clear</button>
+            </div>
+
+            <label class="field-label" for="voice-title-input">Session Title (optional)</label>
+            <input id="voice-title-input" class="input" type="text" placeholder="Auto-detected if left blank" />
+
+            <label class="field-label" for="voice-transcript">Live Editable Transcript</label>
+            <textarea id="voice-transcript" class="textarea" rows="7" placeholder="Click Start Recording and speak, or load/type a session transcript..."></textarea>
+
+            <div class="live-insights-box" id="live-preview-box">
+              <div class="live-insights-title">Live Extracted Signals</div>
+              <div id="live-preview-content" class="muted">Start speaking or typing to preview detected tasks, deadlines, and people in real time.</div>
+            </div>
+
+            <div class="capture-footer">
+              <select id="voice-output-mode" class="select">
+                <option value="auto">Complete Analysis (Auto)</option>
+                <option value="quick_summary">Quick Summary</option>
+                <option value="tasks_deadlines">Tasks &amp; Deadlines</option>
+                <option value="study_flashcards">Study Flashcards</option>
+              </select>
+              <button class="btn btn-emerald" id="save-voice-btn">Analyze &amp; Save Session</button>
+            </div>
+          </div>
+
+          <!-- Universal Upload / Paste / Link -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Universal Upload, Text &amp; Links</h2>
+                <p class="muted">PDF, DOCX, PPTX, XLSX, CSV, TXT/MD, Images, Web URLs, or meeting notes.</p>
+              </div>
+            </div>
+
+            <div class="drop-zone" id="drop-zone" tabindex="0">
+              <div class="drop-zone-title">Drop files here or click to browse</div>
+              <div class="drop-zone-sub">Multi-file batch supported · Local parsing &amp; hybrid AI analysis</div>
+              <input type="file" id="file-input" multiple hidden />
+            </div>
+
+            <div id="upload-status" class="upload-status hidden"></div>
+
+            <div class="divider-label">Or paste a link, chat log, or thought</div>
+
+            <input id="capture-title-input" class="input" type="text" placeholder="Title (optional)" />
+            <input id="capture-url-input" class="input" type="url" placeholder="https://... (optional web link to analyze)" />
+            <textarea id="capture-text-input" class="textarea" rows="5" placeholder="Paste meeting notes, article text, lecture notes, or rough thoughts..."></textarea>
+
+            <div class="capture-footer">
+              <select id="text-output-mode" class="select">
+                <option value="auto">Complete Analysis (Auto)</option>
+                <option value="quick_summary">Quick Summary</option>
+                <option value="tasks_deadlines">Tasks &amp; Deadlines</option>
+                <option value="study_flashcards">Study Flashcards</option>
+              </select>
+              <button class="btn btn-primary" id="save-text-btn">Understand &amp; Save</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIBRARY VIEW -->
+      <section class="view" id="view-library">
+        <div class="toolbar">
+          <input id="library-search-input" class="input search-input" type="search" placeholder="Search saved knowledge, summaries, notes, transcripts..." />
+          <div class="filter-pills" id="library-filters">
+            <button class="pill active" data-kind="all">All</button>
+            <button class="pill" data-kind="voice">Voice</button>
+            <button class="pill" data-kind="document">Docs</button>
+            <button class="pill" data-kind="spreadsheet">Sheets</button>
+            <button class="pill" data-kind="image">Images</button>
+            <button class="pill" data-kind="link">Links</button>
+            <button class="pill" data-kind="favorites">★ Starred</button>
+          </div>
+        </div>
+
+        <div class="library-split">
+          <div class="panel library-list-pane">
+            <div id="library-items-list" class="stack-list"></div>
+          </div>
+          <div class="panel library-detail-pane" id="library-detail-pane">
+            <div class="empty-state">Select a knowledge item to inspect its structured notes, tasks, transcript, and immutable original source.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TASKS VIEW -->
+      <section class="view" id="view-tasks">
+        <div class="toolbar">
+          <div class="filter-pills" id="task-filters">
+            <button class="pill active" data-status="all">All Tasks</button>
+            <button class="pill" data-status="pending">Pending</button>
+            <button class="pill" data-status="done">Completed</button>
+          </div>
+          <div class="inline-form">
+            <input id="new-task-title" class="input" type="text" placeholder="Add manual task..." />
+            <input id="new-task-due" class="input input-sm" type="text" placeholder="Due (e.g., Sunday)" />
+            <select id="new-task-priority" class="select select-sm">
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="low">Low</option>
+            </select>
+            <button class="btn btn-primary btn-sm" id="add-task-btn">Add</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div id="tasks-board-list" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- ASK AI VIEW -->
+      <section class="view" id="view-ask">
+        <div class="panel ask-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Ask Your Knowledge</h2>
+              <p class="muted">Synthesizes across documents, detects conflicts, and cites original saved sources.</p>
+            </div>
+          </div>
+
+          <div class="prompt-chips">
+            <button class="chip-btn" data-prompt="Give me all the decisions we've made and show what's still pending.">Decisions &amp; pending</button>
+            <button class="chip-btn" data-prompt="Identify any conflicting statements or different numbers across my documents.">Find conflicts</button>
+            <button class="chip-btn" data-prompt="What are my pending tasks and upcoming deadlines?">Pending deadlines</button>
+            <button class="chip-btn" data-prompt="Summarize all the key points across my saved notes.">Cross-doc summary</button>
+          </div>
+
+          <div id="ask-thread" class="ask-thread">
+            <div class="empty-state">Ask a question across your voice sessions, uploaded documents, links, and tasks.</div>
+          </div>
+
+          <div class="ask-composer">
+            <input id="ask-input" class="input" type="text" placeholder="Ask anything across your knowledge vault..." />
+            <button class="btn btn-primary" id="ask-send-btn">Ask Mimir</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop hidden" id="settings-modal">
+    <div class="modal">
+      <div class="panel-header">
+        <h2>AI Engine &amp; Local Vault</h2>
+        <button class="btn btn-ghost btn-sm" id="close-settings-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label" for="setting-provider">AI Understanding Provider</label>
+        <select id="setting-provider" class="select full-width">
+          <option value="offline">Offline Heuristic Engine (100% Free &amp; Local)</option>
+          <option value="gemini">Google Gemini API (BYOK)</option>
+          <option value="openai">OpenAI API (BYOK)</option>
+          <option value="ollama">Local Ollama Server</option>
+        </select>
+
+        <label class="field-label" for="setting-model">Model Name (optional override)</label>
+        <input id="setting-model" class="input" type="text" placeholder="e.g., gemini-2.5-flash, gpt-4o-mini, llama3.2" />
+
+        <label class="field-label" for="setting-key">API Key (stored only in local SQLite)</label>
+        <input id="setting-key" class="input" type="password" placeholder="Paste Gemini or OpenAI key if using cloud AI" />
+
+        <label class="field-label" for="setting-ollama">Ollama Base URL</label>
+        <input id="setting-ollama" class="input" type="text" placeholder="http://localhost:11434" />
+
+        <div class="modal-actions">
+          <a class="btn btn-ghost" href="/api/backup/export" download>Export JSON Vault</a>
+          <button class="btn btn-primary" id="save-settings-btn">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
