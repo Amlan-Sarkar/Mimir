@@ -116,6 +116,7 @@
 
             <div class="mic-controls">
               <button class="btn btn-primary" id="mic-toggle-btn">Start Recording</button>
+              <button class="btn btn-secondary" id="mic-audio-btn" title="Works on any browser offline via FFmpeg + Whisper">Record Audio (Whisper)</button>
               <button class="btn btn-secondary" id="mic-pause-btn" disabled>Pause</button>
               <button class="btn btn-ghost" id="mic-demo-btn">Load Sample</button>
               <button class="btn btn-ghost" id="mic-clear-btn">Clear</button>
@@ -133,6 +134,9 @@
             </div>
 
             <div class="capture-footer">
+              <select id="voice-collection-select" class="select">
+                <option value="">No Collection</option>
+              </select>
               <select id="voice-output-mode" class="select">
                 <option value="auto">Complete Analysis (Auto)</option>
                 <option value="quick_summary">Quick Summary</option>
@@ -167,6 +171,9 @@
             <textarea id="capture-text-input" class="textarea" rows="5" placeholder="Paste meeting notes, article text, lecture notes, or rough thoughts..."></textarea>
 
             <div class="capture-footer">
+              <select id="text-collection-select" class="select">
+                <option value="">No Collection</option>
+              </select>
               <select id="text-output-mode" class="select">
                 <option value="auto">Complete Analysis (Auto)</option>
                 <option value="quick_summary">Quick Summary</option>
@@ -182,7 +189,11 @@
       <!-- LIBRARY VIEW -->
       <section class="view" id="view-library">
         <div class="toolbar">
-          <input id="library-search-input" class="input search-input" type="search" placeholder="Search saved knowledge, summaries, notes, transcripts..." />
+          <input id="library-search-input" class="input search-input" type="search" placeholder="Hybrid search (Ctrl+K): keywords, meanings, transcripts..." />
+          <select id="library-collection-filter" class="select select-sm">
+            <option value="">All Collections</option>
+          </select>
+          <button class="btn btn-ghost btn-sm" id="new-collection-btn">+ Collection</button>
           <div class="filter-pills" id="library-filters">
             <button class="pill active" data-kind="all">All</button>
             <button class="pill" data-kind="voice">Voice</button>
@@ -225,6 +236,8 @@
           </div>
         </div>
 
+        <div id="duplicate-tasks-banner" class="banner-info hidden"></div>
+
         <div class="panel">
           <div id="tasks-board-list" class="stack-list"></div>
         </div>
@@ -236,7 +249,13 @@
           <div class="panel-header">
             <div>
               <h2>Ask Your Knowledge</h2>
-              <p class="muted">Synthesizes across documents, detects conflicts, and cites original saved sources.</p>
+              <p class="muted">Hybrid semantic + lexical retrieval across documents, conflict checks &amp; cited answers.</p>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <select id="ask-collection-scope" class="select select-sm">
+                <option value="">Scope: All Knowledge</option>
+              </select>
+              <button class="btn btn-ghost btn-sm" id="clear-ask-btn">Clear History</button>
             </div>
           </div>
 
@@ -285,8 +304,18 @@
         <label class="field-label" for="setting-ollama">Ollama Base URL</label>
         <input id="setting-ollama" class="input" type="text" placeholder="http://localhost:11434" />
 
+        <div class="diagnostics-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="field-label" style="margin:0;">Local Engine Capabilities</span>
+            <button class="btn btn-ghost btn-sm" id="rebuild-index-btn">Rebuild Semantic Index</button>
+          </div>
+          <div id="settings-capabilities" class="tag-row">Loading engine status...</div>
+        </div>
+
         <div class="modal-actions">
-          <a class="btn btn-ghost" href="/api/backup/export" download>Export JSON Vault</a>
+          <a class="btn btn-ghost" href="/api/backup/export" download>Export Vault</a>
+          <button class="btn btn-secondary" id="import-vault-btn">Import Vault</button>
+          <input type="file" id="import-vault-input" accept=".json,application/json" hidden />
           <button class="btn btn-primary" id="save-settings-btn">Save Settings</button>
         </div>
       </div>

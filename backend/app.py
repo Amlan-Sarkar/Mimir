@@ -35,6 +35,7 @@ class TextCaptureRequest(BaseModel):
     url: str = ""
     input_kind: str = "text"
     output_mode: str = "auto"
+    collection_id: int | None = None
 
 
 class LivePreviewRequest(BaseModel):
@@ -46,8 +47,14 @@ class ItemUpdateRequest(BaseModel):
     user_notes: str | None = None
     summary: str | None = None
     tags: list[str] | None = None
+    collection_id: int | None = None
     is_favorite: bool | None = None
     is_archived: bool | None = None
+
+
+class CollectionCreateRequest(BaseModel):
+    name: str
+    color: str = "#8b5cf6"
 
 
 class TaskCreateRequest(BaseModel):
@@ -67,8 +74,19 @@ class TaskUpdateRequest(BaseModel):
     status: str | None = None
 
 
+class TaskMergeRequest(BaseModel):
+    keep_task_id: int
+    merge_task_ids: list[int]
+
+
 class AskRequest(BaseModel):
     question: str
+    collection_id: int | None = None
+    item_ids: list[int] | None = None
+
+
+class BackupImportRequest(BaseModel):
+    vault: dict[str, Any]
 
 
 class SettingsUpdateRequest(BaseModel):
@@ -81,12 +99,21 @@ class SettingsUpdateRequest(BaseModel):
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
+    caps = get_ingestor_capabilities()
+    caps["semantic_index_count"] = db.embedding_count()
     return {
         "ok": True,
         "app": "Mimir",
+        "version": "0.4.0",
         "fts_enabled": db.fts_enabled,
-        "capabilities": get_ingestor_capabilities(),
+        "capabilities": caps,
     }
+
+
+@app.post("/api/index/rebuild")
+def rebuild_semantic_index() -> dict[str, int]:
+    indexed = db.rebuild_embeddings()
+    return {"indexed": indexed}
 
 
 @app.get("/api/dashboard")
@@ -161,6 +188,7 @@ async def capture_text_or_link(payload: TextCaptureRequest) -> dict[str, Any]:
         tags=analysis["tags"],
         provider_used=analysis["provider_used"],
         extracted_tasks=analysis["tasks"],
+        collection_id=payload.collection_id,
     )
     return saved
 
@@ -170,6 +198,7 @@ async def capture_uploads(
     files: list[UploadFile] = File(...),
     output_mode: str = Form("auto"),
     title: str = Form(""),
+    collection_id: int | None = Form(None),
 ) -> dict[str, Any]:
     settings = db.get_settings()
     saved_items: list[dict[str, Any]] = []
@@ -218,6 +247,7 @@ async def capture_uploads(
                 tags=analysis["tags"],
                 provider_used=provider_label,
                 extracted_tasks=analysis["tasks"],
+                collection_id=collection_id,
             )
             saved_items.append(item)
         except Exception as exc:
@@ -226,21 +256,52 @@ async def capture_uploads(
     return {"items": saved_items, "errors": errors}
 
 
+@app.get("/api/collections")
+def list_collections() -> dict[str, Any]:
+    return {"collections": db.list_collections()}
+
+
+@app.post("/api/collections")
+def create_collection(payload: CollectionCreateRequest) -> dict[str, Any]:
+    try:
+        return db.create_collection(payload.name, payload.color)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.delete("/api/collections/{collection_id}")
+def delete_collection(collection_id: int) -> dict[str, bool]:
+    if not db.delete_collection(collection_id):
+        raise HTTPException(status_code=404, detail="Collection not found")
+    return {"deleted": True}
+
+
 @app.get("/api/items")
 def list_items(
     q: str = "",
     kind: str = "all",
+    collection_id: int | None = None,
     favorites_only: bool = False,
     include_archived: bool = False,
+    mode: str = "hybrid",
 ) -> dict[str, Any]:
     return {
         "items": db.list_items(
             query=q,
             input_kind=kind,
+            collection_id=collection_id,
             favorites_only=favorites_only,
             include_archived=include_archived,
+            search_mode=mode,
         )
     }
+
+
+@app.get("/api/items/{item_id}/related")
+def get_related_items(item_id: int) -> dict[str, Any]:
+    if not db.get_item(item_id):
+        raise HTTPException(status_code=404, detail="Item not found")
+    return {"related": db.find_related_items(item_id)}
 
 
 @app.get("/api/items/{item_id}")
@@ -253,7 +314,7 @@ def get_item(item_id: int) -> dict[str, Any]:
 
 @app.patch("/api/items/{item_id}")
 def patch_item(item_id: int, payload: ItemUpdateRequest) -> dict[str, Any]:
-    updates = {k: v for k, v in payload.model_dump().items() if v is not None}
+    updates = {k: v for k, v in payload.model_dump(exclude_unset=True).items()}
     updated = db.update_item(item_id, updates)
     if not updated:
         raise HTTPException(status_code=404, detail="Item not found")
@@ -300,7 +361,18 @@ def export_item_markdown(item_id: int) -> Response:
 
 @app.get("/api/tasks")
 def list_tasks(status: str = "all") -> dict[str, Any]:
-    return {"tasks": db.list_tasks(status)}
+    return {
+        "tasks": db.list_tasks(status),
+        "duplicate_groups": db.find_duplicate_task_groups(),
+    }
+
+
+@app.post("/api/tasks/merge")
+def merge_tasks(payload: TaskMergeRequest) -> dict[str, Any]:
+    merged = db.merge_tasks(payload.keep_task_id, payload.merge_task_ids)
+    if not merged:
+        raise HTTPException(status_code=404, detail="Target task not found")
+    return merged
 
 
 @app.post("/api/tasks")
@@ -326,15 +398,38 @@ def delete_task(task_id: int) -> dict[str, bool]:
     return {"deleted": True}
 
 
+@app.get("/api/ask/history")
+def get_ask_history() -> dict[str, Any]:
+    return {"history": db.list_ask_history()}
+
+
+@app.delete("/api/ask/history")
+def clear_ask_history() -> dict[str, bool]:
+    db.clear_ask_history()
+    return {"cleared": True}
+
+
 @app.post("/api/ask")
 async def ask_ai(payload: AskRequest) -> dict[str, Any]:
     q = payload.question.strip()
     if not q:
         raise HTTPException(status_code=400, detail="Ask a question first.")
-    items = db.list_items(limit=200)
+    items = db.list_items(collection_id=payload.collection_id, limit=200)
+    if payload.item_ids:
+        id_set = set(payload.item_ids)
+        items = [it for it in items if int(it["id"]) in id_set]
     tasks = db.list_tasks("all")
     settings = db.get_settings()
-    return await ask_knowledge(question=q, items=items, tasks=tasks, settings=settings)
+    result = await ask_knowledge(question=q, items=items, tasks=tasks, settings=settings)
+    scope_label = f"collection:{payload.collection_id}" if payload.collection_id else "all"
+    db.save_ask_exchange(
+        question=q,
+        answer=result["answer"],
+        citations=result.get("citations", []),
+        provider_used=result.get("provider_used", "offline-heuristic"),
+        scope_label=scope_label,
+    )
+    return result
 
 
 @app.get("/api/settings")
@@ -365,6 +460,14 @@ def export_backup() -> Response:
         media_type="application/json",
         headers={"Content-Disposition": 'attachment; filename="mimir-vault-backup.json"'},
     )
+
+
+@app.post("/api/backup/import")
+def import_backup(payload: BackupImportRequest) -> dict[str, int]:
+    try:
+        return db.import_vault_json(payload.vault)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 if WEB_DIR.exists():

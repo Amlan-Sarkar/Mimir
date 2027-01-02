@@ -190,6 +190,82 @@ class TestMimirSystem(unittest.TestCase):
         self.assertTrue(len(aud_item["structured"]["decisions"]) >= 1)
         self.assertIn("Priya", aud_item["structured"]["entities"]["people"])
 
+    def test_hybrid_semantic_search_collections_related_merge_and_restore(self) -> None:
+        # 1. Create a collection and save items with shared entities & synonym terms
+        col_res = self.client.post("/api/collections", json={"name": "Utilities & Finance"})
+        self.assertEqual(col_res.status_code, 200)
+        col_id = col_res.json()["id"]
+
+        bill_res = self.client.post(
+            "/api/capture/text",
+            json={
+                "title": "Electricity Statement August",
+                "text": "Monthly kwh energy statement receipt from grid operator for $84.50. Must pay statement by Friday. Ask Rohan about meter.",
+                "collection_id": col_id,
+            },
+        )
+        self.assertEqual(bill_res.status_code, 200)
+        bill_id = bill_res.json()["id"]
+
+        rel_src = self.client.post(
+            "/api/capture/text",
+            json={
+                "title": "Home Repairs Note",
+                "text": "Rohan checked the electrical panel. Must pay statement before Sunday.",
+                "collection_id": col_id,
+            },
+        )
+        self.assertEqual(rel_src.status_code, 200)
+
+        # Synonym query: "power utility bill" matches "Electricity Statement August" via semantic concepts
+        search_res = self.client.get("/api/items", params={"q": "power utility bill"})
+        self.assertEqual(search_res.status_code, 200)
+        found_titles = [it["title"] for it in search_res.json()["items"]]
+        self.assertIn("Electricity Statement August", found_titles)
+
+        # Related knowledge graph lookup
+        related = self.client.get(f"/api/items/{bill_id}/related")
+        self.assertEqual(related.status_code, 200)
+        self.assertTrue(any(r["title"] == "Home Repairs Note" for r in related.json()["related"]))
+
+        # Scoped Ask AI + history persistence
+        ask_scoped = self.client.post(
+            "/api/ask",
+            json={"question": "How much was the power bill?", "collection_id": col_id},
+        )
+        self.assertEqual(ask_scoped.status_code, 200)
+        self.assertTrue(len(self.client.get("/api/ask/history").json()["history"]) >= 1)
+
+        # Duplicate task merge
+        t1 = self.client.post("/api/tasks", json={"title": "Review Q4 Contract", "priority": "medium"}).json()
+        t2 = self.client.post(
+            "/api/tasks",
+            json={"title": "Review Q4 Contract", "priority": "high", "due_label": "Monday"},
+        ).json()
+        tasks_payload = self.client.get("/api/tasks", params={"status": "pending"}).json()
+        self.assertTrue(len(tasks_payload["duplicate_groups"]) >= 1)
+        merged = self.client.post(
+            "/api/tasks/merge",
+            json={"keep_task_id": t1["id"], "merge_task_ids": [t2["id"]]},
+        )
+        self.assertEqual(merged.status_code, 200)
+        self.assertEqual(merged.json()["due_label"], "Monday")
+        self.assertEqual(merged.json()["priority"], "high")
+
+        # Export vault -> clear item -> import vault idempotently
+        exported = self.client.get("/api/backup/export").json()
+        self.client.delete(f"/api/items/{bill_id}")
+        reimported = self.client.post("/api/backup/import", json={"vault": exported})
+        self.assertEqual(reimported.status_code, 200)
+        imp = reimported.json()
+        self.assertEqual(imp["imported_items"], 1)
+        self.assertGreaterEqual(imp["skipped_items"], 1)
+
+        # Rebuilding semantic index reports all active items
+        rebuilt = self.client.post("/api/index/rebuild")
+        self.assertEqual(rebuilt.status_code, 200)
+        self.assertGreaterEqual(rebuilt.json()["indexed"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

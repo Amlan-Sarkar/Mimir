@@ -522,15 +522,25 @@ async def ask_knowledge(
     tasks: list[dict[str, Any]],
     settings: dict[str, str],
 ) -> dict[str, Any]:
-    """Cross-document Ask AI with conflict signals, pending tasks, and verified citations."""
+    """Cross-document Ask AI powered by hybrid lexical + semantic ranking, conflict detection & verified citations."""
+    from backend.embeddings import cosine_similarity, embed_text_local, reciprocal_rank_fusion
+
     q_tokens = {
         tok.lower()
         for tok in re.findall(r"\b[A-Za-z0-9]{2,20}\b", question)
         if tok.lower() not in {"what", "where", "when", "which", "about", "this", "that", "have", "with", "from", "show", "give", "were", "made", "still"}
     }
 
-    scored_items: list[tuple[int, dict[str, Any]]] = []
+    # If items came straight from database.list_items(query=question), preserve RRF ranking;
+    # otherwise compute local hybrid lexical + semantic scores here.
+    lex_scored: list[tuple[int, int]] = []
+    sem_scored: list[tuple[int, float]] = []
+    q_vec = embed_text_local(question)
+    item_by_id: dict[int, dict[str, Any]] = {}
+
     for item in items:
+        iid = int(item["id"])
+        item_by_id[iid] = item
         haystack = " ".join([
             item.get("title", ""),
             item.get("summary", ""),
@@ -539,18 +549,34 @@ async def ask_knowledge(
             " ".join(item.get("tags", [])),
         ]).lower()
         overlap = sum(1 for tok in q_tokens if tok in haystack)
-        scored_items.append((overlap, item))
+        if overlap > 0:
+            lex_scored.append((iid, overlap))
+        sim = float(item.get("semantic_score") or 0.0)
+        if sim <= 0.0:
+            sim = cosine_similarity(q_vec, embed_text_local(haystack[:6000]))
+        if sim >= 0.14:
+            sem_scored.append((iid, sim))
 
-    scored_items.sort(key=lambda pair: (pair[0], pair[1].get("updated_at", 0)), reverse=True)
-    relevant = [item for sc, item in scored_items if sc > 0][:6]
-    if not relevant:
-        relevant = [item for _, item in scored_items[:5]]
+    lex_scored.sort(key=lambda pair: pair[1], reverse=True)
+    sem_scored.sort(key=lambda pair: pair[1], reverse=True)
+    fused = reciprocal_rank_fusion([iid for iid, _ in lex_scored], sem_scored)
+
+    if fused:
+        ranked_ids = sorted(
+            fused.keys(),
+            key=lambda iid: (fused[iid]["rrf_score"], item_by_id[iid].get("updated_at", 0)),
+            reverse=True,
+        )
+        relevant = [item_by_id[iid] for iid in ranked_ids[:6]]
+    else:
+        relevant = sorted(items, key=lambda it: it.get("updated_at", 0), reverse=True)[:5]
 
     citations = [
         {
             "item_id": it["id"],
             "title": it["title"],
             "domain": it.get("detected_domain", "General"),
+            "match_mode": (fused.get(int(it["id"]), {}).get("match_mode") or it.get("match_mode") or "context"),
             "excerpt": (it.get("summary") or it.get("extracted_text", ""))[:180],
         }
         for it in relevant

@@ -19,15 +19,15 @@ Mimir is a local-first intelligent understanding system built with **FastAPI + S
 
 ---
 
-## Implemented MVP Destinations
+## Implemented Features (`v0.4.0`)
 
-1. **Home:** Live metrics (`Knowledge Items`, `Voice Sessions`, `Pending Actions`, `Decisions`), pending action snapshots, and recent sessions.
+1. **Home:** Live metrics (`Knowledge Items`, `Voice & Audio Sessions`, `Pending Actions`, `Decisions`), pending action snapshots, and recent sessions.
 2. **Capture:**
-   - **Live Microphone Intelligence:** Browser `SpeechRecognition` live dictation with pause/resume, real-time task/entity preview while speaking, and adaptive output modes.
-   - **Universal Input:** Multi-file drag-and-drop (`PDF`, `DOCX`, `PPTX`, `XLSX`, `CSV`, `TXT`/`MD`, Images with OCR, Audio files `.mp3`/`.wav`/`.m4a`/`.ogg`/`.flac` with transcription), URL fetching, and pasted text/chat exports.
-3. **Library:** Instant FTS5 search, type/favorite filters, and a 4-tab knowledge inspector (*Structured Output*, *Actions*, *Transcript/Extracted*, *Original Input*) + `.md` export.
-4. **Tasks:** Priority & status management with one-click **Trace to Source** navigation.
-5. **Ask AI:** Cross-document synthesis identifying confirmed decisions, pending tasks, differing numbers/conflicts across files, and clickable source citations.
+   - **Live Microphone Intelligence & Offline Fallback:** Browser `SpeechRecognition` live dictation with pause/resume + cross-browser `MediaRecorder` → `faster-whisper` audio capture.
+   - **Universal Input:** Multi-file drag-and-drop (`PDF` + scanned-page OCR, `DOCX`, `PPTX`, `XLSX`, `CSV`, `TXT`/`MD`, Images via `pytesseract`/`RapidOCR`, Audio `.mp3`/`.wav`/`.m4a`/`.ogg`/`.flac` via `FFmpeg`/`faster-whisper`), URL fetching, and pasted text/chat exports.
+3. **Library & Collections:** Hybrid retrieval (**SQLite FTS5 + 256-dim semantic vectors via Reciprocal Rank Fusion**), collections, Connected Knowledge cross-links, 4-tab inspector with verbatim quote highlighting, and `.md` export.
+4. **Tasks:** Inline task editing, duplicate task merging, priority & status tracking, and **Trace to Source** jump to the exact quote.
+5. **Ask AI & Portability:** Scoped cross-document reasoning, conflict detection, persisted Ask history, live engine capability diagnostics, and two-way JSON vault export/restore.
 
 ---
 
