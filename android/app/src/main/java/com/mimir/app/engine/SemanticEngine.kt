@@ -79,7 +79,7 @@ object SemanticEngine {
             val concept = synonymToConcept[raw] ?: synonymToConcept[norm]
             if (concept != null) {
                 val (cb, cs) = hashFeature("c:$concept", dims)
-                vec[cb] += cs * 1.8f
+                vec[cb] += cs * 2.2f
             }
 
             if (prevNorm.isNotEmpty()) {

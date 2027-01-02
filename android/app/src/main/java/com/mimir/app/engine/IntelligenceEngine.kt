@@ -94,7 +94,7 @@ object IntelligenceEngine {
 
     fun extractEntities(text: String): ExtractedEntities {
         val people = mutableListOf<String>()
-        val p1 = Regex("\\b(?:ask|email|call|message|tell|with|from|assign(?:ed)?\\s+to)\\s+([A-Z][a-z]{2,20})\\b")
+        val p1 = Regex("\\b(?:[Aa]sk|[Ee]mail|[Cc]all|[Mm]essage|[Tt]ell|[Ww]ith|[Ff]rom|[Aa]ssign(?:ed)?\\s+to)\\s+([A-Z][a-z]{2,20})\\b")
         val p2 = Regex("\\b([A-Z][a-z]{2,18})\\s+(?:said|noted|agreed|confirmed|mentioned|reviewed|checked)\\b")
         for (m in p1.findAll(text)) {
             val cand = m.groupValues[1]
@@ -323,7 +323,7 @@ object IntelligenceEngine {
             if (overlap > 0) lexScored.add(item.id to overlap)
 
             val sim = SemanticEngine.cosineSimilarity(qVec, SemanticEngine.embedTextLocal(haystack.take(6000)))
-            if (sim >= 0.14) semScored.add(item.id to sim)
+            if (sim >= 0.10) semScored.add(item.id to sim)
         }
 
         lexScored.sortByDescending { it.second }

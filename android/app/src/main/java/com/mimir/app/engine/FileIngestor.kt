@@ -93,7 +93,7 @@ object FileIngestor {
                 IngestedMobileContent(stem, "document", "[PPTX file: $filename]", txt, filename)
             }
             lower.endsWith(".pdf") || mime == "application/pdf" -> {
-                val (txt, engine) = extractPdfTextOrOcr(context, uri, bytes, filename)
+                val (txt, engine) = extractPdfTextOrOcr(context, bytes, filename)
                 IngestedMobileContent(stem, "document", "[PDF file: $filename]", txt, filename, processingEngine = engine)
             }
             lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".webp") || lower.endsWith(".bmp") || mime.startsWith("image/") -> {
@@ -157,7 +157,7 @@ object FileIngestor {
         )
     }
 
-    private suspend fun extractPdfTextOrOcr(context: Context, uri: Uri, bytes: ByteArray, filename: String): Pair<String, String?> {
+    private suspend fun extractPdfTextOrOcr(context: Context, bytes: ByteArray, filename: String): Pair<String, String?> {
         ensurePdfBox(context)
         val directText = runCatching {
             PDDocument.load(bytes).use { doc ->

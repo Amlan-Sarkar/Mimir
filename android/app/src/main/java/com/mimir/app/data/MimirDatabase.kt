@@ -208,7 +208,7 @@ class MimirDatabase(context: Context) :
         val contentHash = computeHash(analysis.title, originalInput, extractedText)
 
         val db = writableDatabase
-        var newId = -1L
+        val newId: Long
         db.beginTransaction()
         try {
             val cv = ContentValues().apply {
@@ -332,7 +332,7 @@ class MimirDatabase(context: Context) :
                 val blob = if (blobIdx >= 0 && !c.isNull(blobIdx)) c.getBlob(blobIdx) else null
                 val vec = if (blob != null) SemanticEngine.unpackVector(blob) else SemanticEngine.embedTextLocal(item.title + "\n" + item.extractedText)
                 val sim = SemanticEngine.cosineSimilarity(qVec, vec)
-                if (sim >= 0.14) semRanked.add(id to sim)
+                if (sim >= 0.10) semRanked.add(id to sim)
             }
         }
         semRanked.sortByDescending { it.second }

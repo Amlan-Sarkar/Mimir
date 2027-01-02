@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -212,7 +213,7 @@ private fun MimirAppScaffold(
                 NavigationBarItem(
                     selected = state.activeTab == MimirTab.LIBRARY,
                     onClick = { viewModel.selectTab(MimirTab.LIBRARY) },
-                    icon = { Icon(Icons.Default.LibraryBooks, null) },
+                    icon = { Icon(Icons.AutoMirrored.Filled.LibraryBooks, null) },
                     label = { Text("Library", fontSize = 10.sp) }
                 )
                 NavigationBarItem(

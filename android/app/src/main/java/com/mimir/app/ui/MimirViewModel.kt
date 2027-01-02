@@ -412,7 +412,7 @@ class MimirViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true) }
             val scopeCol = _uiState.value.askScopeCollectionId
-            val result = withContext(Dispatchers.IO) {
+            withContext(Dispatchers.IO) {
                 val items = db.listItems(collectionId = scopeCol, limit = 200)
                 val tasks = db.listTasks("all")
                 val settings = db.getSettings()
