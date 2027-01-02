@@ -133,6 +133,63 @@ class TestMimirSystem(unittest.TestCase):
         self.assertEqual(self.client.get("/static/app.js").status_code, 200)
         self.assertEqual(self.client.get("/static/styles.css").status_code, 200)
 
+        health = self.client.get("/api/health")
+        self.assertEqual(health.status_code, 200)
+        caps = health.json()["capabilities"]
+        self.assertTrue(caps["pdf_ready"])
+        self.assertTrue(caps["ocr_ready"])
+        self.assertTrue(caps["audio_transcription_ready"])
+
+    def test_image_ocr_and_audio_upload_pipeline(self) -> None:
+        from PIL import Image, ImageDraw
+        from unittest.mock import patch
+        import wave
+
+        # 1. Create a crisp synthetic PNG with readable text for offline OCR
+        img = Image.new("RGB", (640, 140), "white")
+        draw = ImageDraw.Draw(img)
+        draw.text((24, 52), "Budget $2500 due Friday", fill="black")
+        img_buf = io.BytesIO()
+        img.save(img_buf, format="PNG")
+
+        res_img = self.client.post(
+            "/api/capture/upload",
+            files=[("files", ("receipt_note.png", img_buf.getvalue(), "image/png"))],
+            data={"output_mode": "auto"},
+        )
+        self.assertEqual(res_img.status_code, 200)
+        img_item = res_img.json()["items"][0]
+        self.assertEqual(img_item["input_kind"], "image")
+        self.assertIn("2500", img_item["extracted_text"])
+
+        # 2. Upload a real WAV file with offline Whisper mocked for deterministic fast CI
+        wav_buf = io.BytesIO()
+        with wave.open(wav_buf, "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(16000)
+            wf.writeframes(b"\x00\x00" * 8000)
+
+        with patch(
+            "backend.ingestor._transcribe_audio_local",
+            return_value=(
+                "We decided to ship Mimir by Friday. Must ask Priya to test OCR.",
+                "faster-whisper:tiny",
+            ),
+        ):
+            res_aud = self.client.post(
+                "/api/capture/upload",
+                files=[("files", ("standup.wav", wav_buf.getvalue(), "audio/wav"))],
+                data={"output_mode": "auto"},
+            )
+        self.assertEqual(res_aud.status_code, 200)
+        aud_item = res_aud.json()["items"][0]
+        self.assertEqual(aud_item["input_kind"], "audio")
+        self.assertIn("Mimir", aud_item["extracted_text"])
+        self.assertIn("faster-whisper:tiny", aud_item["provider_used"])
+        self.assertTrue(len(aud_item["structured"]["decisions"]) >= 1)
+        self.assertIn("Priya", aud_item["structured"]["entities"]["people"])
+
 
 if __name__ == "__main__":
     unittest.main()

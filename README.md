@@ -10,12 +10,12 @@ Mimir is a local-first intelligent understanding system built with **FastAPI + S
 ## Core Architecture (Local-First & Hybrid AI)
 
 - **Local Storage:** SQLite + `FTS5` (`unicode61`) in `data/mimir_vault.db`, strictly separating **immutable original inputs**, **extracted text/transcripts**, **AI structured outputs**, and **user-editable notes**.
-- **Works Zero-Cost Out of the Box:** Built-in offline heuristic understanding engine extracts topics, summaries, key highlights, decisions, questions, entities (people/dates/figures), and tasks with deadlines + source quotes.
+- **Works Zero-Cost Out of the Box:** Built-in offline heuristic understanding engine extracts topics, summaries, key highlights, decisions, questions, entities (people/dates/figures), and tasks with deadlines + source quotes — plus local **PDF** (`pypdf`), **Image OCR** (`pytesseract` + `RapidOCR` ONNX fallback), and **Audio transcription** (`FFmpeg` + `faster-whisper`) pipelines.
 - **Pluggable AI Backends:** Switch seamlessly inside **AI & Vault Settings** between:
   - **Offline Heuristic Engine** (100% local, zero API keys)
   - **Local Ollama** (`llama3.2`, etc.)
-  - **Google Gemini API** (BYOK, including Vision on uploaded images)
-  - **OpenAI API** (BYOK, including Vision on uploaded images)
+  - **Google Gemini API** (BYOK, including Vision on uploaded images & audio transcription)
+  - **OpenAI API** (BYOK, including Vision on uploaded images & Whisper audio transcription)
 
 ---
 
@@ -24,7 +24,7 @@ Mimir is a local-first intelligent understanding system built with **FastAPI + S
 1. **Home:** Live metrics (`Knowledge Items`, `Voice Sessions`, `Pending Actions`, `Decisions`), pending action snapshots, and recent sessions.
 2. **Capture:**
    - **Live Microphone Intelligence:** Browser `SpeechRecognition` live dictation with pause/resume, real-time task/entity preview while speaking, and adaptive output modes.
-   - **Universal Input:** Multi-file drag-and-drop (`PDF`, `DOCX`, `PPTX`, `XLSX`, `CSV`, `TXT`/`MD`, Images), URL fetching, and pasted text/chat exports.
+   - **Universal Input:** Multi-file drag-and-drop (`PDF`, `DOCX`, `PPTX`, `XLSX`, `CSV`, `TXT`/`MD`, Images with OCR, Audio files `.mp3`/`.wav`/`.m4a`/`.ogg`/`.flac` with transcription), URL fetching, and pasted text/chat exports.
 3. **Library:** Instant FTS5 search, type/favorite filters, and a 4-tab knowledge inspector (*Structured Output*, *Actions*, *Transcript/Extracted*, *Original Input*) + `.md` export.
 4. **Tasks:** Priority & status management with one-click **Trace to Source** navigation.
 5. **Ask AI:** Cross-document synthesis identifying confirmed decisions, pending tasks, differing numbers/conflicts across files, and clickable source citations.

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 from pathlib import Path
@@ -12,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from backend.database import MimirDatabase
-from backend.ingestor import extract_from_bytes, fetch_url_content
+from backend.ingestor import extract_from_bytes, fetch_url_content, get_ingestor_capabilities
 from backend.intelligence import analyze_with_hybrid_ai, ask_knowledge, quick_live_preview
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
@@ -80,7 +81,12 @@ class SettingsUpdateRequest(BaseModel):
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
-    return {"ok": True, "app": "Mimir", "fts_enabled": db.fts_enabled}
+    return {
+        "ok": True,
+        "app": "Mimir",
+        "fts_enabled": db.fts_enabled,
+        "capabilities": get_ingestor_capabilities(),
+    }
 
 
 @app.get("/api/dashboard")
@@ -173,7 +179,7 @@ async def capture_uploads(
         fname = f.filename or "upload.txt"
         try:
             content = await f.read()
-            ingested = extract_from_bytes(fname, content, f.content_type or "")
+            ingested = await asyncio.to_thread(extract_from_bytes, fname, content, f.content_type or "")
             analysis = await analyze_with_hybrid_ai(
                 text=ingested.extracted_text,
                 title_hint=title.strip() or ingested.suggested_title,
@@ -182,7 +188,14 @@ async def capture_uploads(
                 settings=settings,
                 image_base64=ingested.image_base64,
                 image_mime=ingested.image_mime,
+                audio_base64=ingested.audio_base64,
+                audio_mime=ingested.audio_mime,
+                source_filename=fname,
             )
+            extracted_final = str(analysis.get("resolved_text") or ingested.extracted_text)
+            provider_label = analysis["provider_used"]
+            if ingested.processing_engine and ingested.processing_engine not in provider_label:
+                provider_label = f"{provider_label} + {ingested.processing_engine}"
             item = db.save_knowledge_item(
                 title=analysis["title"],
                 input_kind=ingested.input_kind,
@@ -190,7 +203,7 @@ async def capture_uploads(
                 detected_domain=analysis["detected_domain"],
                 source_ref=ingested.source_ref,
                 original_input=ingested.original_input,
-                extracted_text=ingested.extracted_text,
+                extracted_text=extracted_final,
                 summary=analysis["summary"],
                 user_notes="",
                 structured={
@@ -203,7 +216,7 @@ async def capture_uploads(
                     "adaptive_items": analysis["adaptive_items"],
                 },
                 tags=analysis["tags"],
-                provider_used=analysis["provider_used"],
+                provider_used=provider_label,
                 extracted_tasks=analysis["tasks"],
             )
             saved_items.append(item)

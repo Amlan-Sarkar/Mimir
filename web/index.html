@@ -148,14 +148,14 @@
             <div class="panel-header">
               <div>
                 <h2>Universal Upload, Text &amp; Links</h2>
-                <p class="muted">PDF, DOCX, PPTX, XLSX, CSV, TXT/MD, Images, Web URLs, or meeting notes.</p>
+                <p class="muted">PDF, DOCX, PPTX, XLSX, CSV, TXT/MD, Images (OCR), Audio (MP3/WAV/M4A), or Web URLs.</p>
               </div>
             </div>
 
             <div class="drop-zone" id="drop-zone" tabindex="0">
-              <div class="drop-zone-title">Drop files here or click to browse</div>
-              <div class="drop-zone-sub">Multi-file batch supported · Local parsing &amp; hybrid AI analysis</div>
-              <input type="file" id="file-input" multiple hidden />
+              <div class="drop-zone-title">Drop files or audio recordings here, or click to browse</div>
+              <div class="drop-zone-sub">Documents · Images (Offline OCR) · Audio (.mp3, .wav, .m4a, .ogg, .flac)</div>
+              <input type="file" id="file-input" multiple accept=".pdf,.docx,.pptx,.xlsx,.csv,.txt,.md,.markdown,.json,.log,.png,.jpg,.jpeg,.webp,.bmp,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac,.webm,audio/*,image/*" hidden />
             </div>
 
             <div id="upload-status" class="upload-status hidden"></div>
@@ -186,6 +186,7 @@
           <div class="filter-pills" id="library-filters">
             <button class="pill active" data-kind="all">All</button>
             <button class="pill" data-kind="voice">Voice</button>
+            <button class="pill" data-kind="audio">Audio</button>
             <button class="pill" data-kind="document">Docs</button>
             <button class="pill" data-kind="spreadsheet">Sheets</button>
             <button class="pill" data-kind="image">Images</button>

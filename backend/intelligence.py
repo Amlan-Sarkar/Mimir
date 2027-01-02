@@ -330,6 +330,50 @@ def analyze_text_offline(
     }
 
 
+async def _transcribe_audio_cloud(
+    *,
+    provider: str,
+    api_key: str,
+    model_name: str,
+    audio_base64: str,
+    audio_mime: str,
+    filename: str,
+) -> str:
+    if provider == "gemini":
+        model = model_name or "gemini-2.5-flash"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        payload = {
+            "contents": [
+                {
+                    "parts": [
+                        {"text": "Transcribe this audio accurately into plain English text preserving speakers, names, numbers, dates, and action items."},
+                        {"inline_data": {"mime_type": audio_mime, "data": audio_base64}},
+                    ]
+                }
+            ]
+        }
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            r = await client.post(url, json=payload)
+            r.raise_for_status()
+            return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+
+    if provider == "openai":
+        import base64 as _b64
+
+        raw_bytes = _b64.b64decode(audio_base64)
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            r = await client.post(
+                "https://api.openai.com/v1/audio/transcriptions",
+                headers={"Authorization": f"Bearer {api_key}"},
+                data={"model": "whisper-1"},
+                files={"file": (filename or "audio.wav", raw_bytes, audio_mime)},
+            )
+            r.raise_for_status()
+            return str(r.json().get("text", "")).strip()
+
+    return ""
+
+
 async def analyze_with_hybrid_ai(
     *,
     text: str,
@@ -339,6 +383,9 @@ async def analyze_with_hybrid_ai(
     settings: dict[str, str],
     image_base64: str | None = None,
     image_mime: str | None = None,
+    audio_base64: str | None = None,
+    audio_mime: str | None = None,
+    source_filename: str = "",
 ) -> dict[str, Any]:
     """Use configured Gemini / OpenAI / Ollama backend when available, falling back cleanly offline."""
     provider = (settings.get("ai_provider") or "offline").strip().lower()
@@ -346,13 +393,38 @@ async def analyze_with_hybrid_ai(
     model_name = (settings.get("model_name") or "").strip()
     ollama_url = (settings.get("ollama_url") or "http://localhost:11434").strip().rstrip("/")
 
+    effective_text = text
+    if (
+        input_kind == "audio"
+        and audio_base64
+        and audio_mime
+        and provider in {"gemini", "openai"}
+        and api_key
+        and text.startswith("Audio file ")
+    ):
+        try:
+            cloud_transcript = await _transcribe_audio_cloud(
+                provider=provider,
+                api_key=api_key,
+                model_name=model_name,
+                audio_base64=audio_base64,
+                audio_mime=audio_mime,
+                filename=source_filename or "audio.wav",
+            )
+            if cloud_transcript:
+                effective_text = cloud_transcript
+        except Exception:
+            pass
+
     if provider == "offline" or (provider in {"gemini", "openai"} and not api_key):
-        return analyze_text_offline(
-            text=text,
+        offline_res = analyze_text_offline(
+            text=effective_text,
             title_hint=title_hint,
             input_kind=input_kind,
             output_mode=output_mode,
         )
+        offline_res["resolved_text"] = effective_text
+        return offline_res
 
     prompt = (
         "You are Mimir, an intelligent understanding engine. "
@@ -365,7 +437,7 @@ async def analyze_with_hybrid_ai(
         '"tasks": [{"title":str,"priority":"high|medium|low","due_label":str,"source_quote":str}], '
         '"tags": [str]}.\n'
         f"Requested Output Style: {output_mode}. Input Type: {input_kind}. Title Hint: {title_hint or 'auto'}.\n"
-        f"CONTENT:\n{text[:18000]}"
+        f"CONTENT:\n{effective_text[:18000]}"
     )
 
     try:
@@ -426,17 +498,20 @@ async def analyze_with_hybrid_ai(
 
         parsed = _extract_json_block(raw_json_str)
         if parsed and isinstance(parsed, dict) and parsed.get("summary"):
-            return _normalize_ai_payload(parsed, title_hint, used_label)
+            normalized = _normalize_ai_payload(parsed, title_hint, used_label)
+            normalized["resolved_text"] = effective_text
+            return normalized
     except Exception:
         pass
 
     fallback = analyze_text_offline(
-        text=text,
+        text=effective_text,
         title_hint=title_hint,
         input_kind=input_kind,
         output_mode=output_mode,
     )
     fallback["provider_used"] = "offline-heuristic (AI fallback)"
+    fallback["resolved_text"] = effective_text
     return fallback
 
 

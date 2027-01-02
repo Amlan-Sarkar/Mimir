@@ -445,7 +445,9 @@ class MimirDatabase:
     def dashboard_stats(self) -> dict[str, Any]:
         with self.connect() as conn:
             total_items = conn.execute("SELECT COUNT(*) FROM knowledge_items WHERE is_archived = 0").fetchone()[0]
-            voice_count = conn.execute("SELECT COUNT(*) FROM knowledge_items WHERE input_kind = 'voice' AND is_archived = 0").fetchone()[0]
+            voice_count = conn.execute(
+                "SELECT COUNT(*) FROM knowledge_items WHERE input_kind IN ('voice', 'audio') AND is_archived = 0"
+            ).fetchone()[0]
             pending_tasks = conn.execute("SELECT COUNT(*) FROM tasks WHERE status = 'pending'").fetchone()[0]
             done_tasks = conn.execute("SELECT COUNT(*) FROM tasks WHERE status = 'done'").fetchone()[0]
             high_tasks = conn.execute("SELECT COUNT(*) FROM tasks WHERE status = 'pending' AND priority = 'high'").fetchone()[0]
