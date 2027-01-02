@@ -1,0 +1,153 @@
+name: Build and Publish Mimir Releases
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release Tag (e.g. v1.0.0)'
+        required: false
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows (x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Python & Desktop Packaging Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller pywebview
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress
+
+      - name: Configure Version Metadata
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag_name }}" } else { "${{ github.ref_name }}" }
+          if (-not $tag -or $tag -eq "") { $tag = "v1.0.0" }
+          $tagClean = $tag.TrimStart('v')
+          Write-Host "Configuring Mimir version: $tag (Clean: $tagClean)"
+          Set-Content -Path VERSION -Value $tagClean
+          "MIMIR_VERSION=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "RELEASE_VERSION_CLEAN=$tagClean" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Run Unit & API Tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Build Standalone Windows App (PyInstaller)
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --name Mimir --onedir --windowed --noconsole --icon Mimir.ico --splash "assets/splash.png" `
+            --add-data "web;web" `
+            --add-data "assets;assets" `
+            --add-data "Mimir.ico;." `
+            --add-data "VERSION;." `
+            --collect-all imageio_ffmpeg `
+            --collect-all rapidocr_onnxruntime `
+            --collect-all onnxruntime `
+            --collect-all faster_whisper `
+            --collect-all ctranslate2 `
+            --collect-all pypdf `
+            --collect-all pytesseract `
+            --collect-all pywebview `
+            --collect-all pythonnet `
+            --collect-submodules backend `
+            --hidden-import uvicorn.logging `
+            --hidden-import uvicorn.protocols.http.auto `
+            --hidden-import uvicorn.protocols.websockets.auto `
+            --hidden-import uvicorn.lifespan.on `
+            app.py
+
+          New-Item -ItemType Directory -Force -Path dist/Mimir/bin | Out-Null
+          python -c "import shutil, imageio_ffmpeg; shutil.copy(imageio_ffmpeg.get_ffmpeg_exe(), 'dist/Mimir/bin/ffmpeg.exe')"
+          Copy-Item Mimir.ico -Destination dist/Mimir/Mimir.ico -Force
+          Copy-Item VERSION -Destination dist/Mimir/VERSION -Force
+          Compress-Archive -Path dist/Mimir -DestinationPath Mimir-Windows-x64.zip -Force
+
+      - name: Build Inno Setup Installer
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            $iscc = (Get-Command iscc.exe).Source
+          }
+          Write-Host "Compiling Inno Setup with version: $env:RELEASE_VERSION_CLEAN"
+          & $iscc "/DMyAppVersion=$env:RELEASE_VERSION_CLEAN" installer.iss
+          if (-not (Test-Path "dist/Mimir-Setup.exe")) {
+            Write-Error "dist/Mimir-Setup.exe was not created!"
+            exit 1
+          }
+          Move-Item dist/Mimir-Setup.exe Mimir-Setup.exe -Force
+
+      - name: Upload Windows Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mimir-Windows-Packages
+          path: |
+            Mimir-Setup.exe
+            Mimir-Windows-x64.zip
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-windows]
+    runs-on: ubuntu-latest
+    if: (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') && !cancelled() && needs.build-windows.result == 'success'
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Download Compiled Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA-256 Checksums
+        run: |
+          cd release-assets
+          sha256sum Mimir-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Determine Release Tag
+        id: release_tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag_name }}"
+            if [ -z "$TAG" ]; then TAG="v1.0.0"; fi
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+
+      - name: Generate Release Notes
+        run: python3 scripts/generate_release_notes.py "${{ steps.release_tag.outputs.tag }}"
+
+      - name: Upload Assets to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release_tag.outputs.tag }}
+          files: release-assets/*
+          name: Mimir ${{ steps.release_tag.outputs.tag }} - Windows Desktop Release
+          body_path: release_body.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

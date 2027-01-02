@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -16,9 +17,12 @@ from backend.database import MimirDatabase
 from backend.ingestor import extract_from_bytes, fetch_url_content, get_ingestor_capabilities
 from backend.intelligence import analyze_with_hybrid_ai, ask_knowledge, quick_live_preview
 
-WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
+WEB_DIR = BASE_DIR / "web"
+VERSION_FILE = BASE_DIR / "VERSION"
+APP_VERSION = VERSION_FILE.read_text(encoding="utf-8").strip() if VERSION_FILE.exists() else "1.0.0"
 
-app = FastAPI(title="Mimir — Intelligent Understanding System", version="0.1.0-alpha")
+app = FastAPI(title="Mimir — Intelligent Understanding System", version=APP_VERSION)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -104,7 +108,7 @@ def health() -> dict[str, Any]:
     return {
         "ok": True,
         "app": "Mimir",
-        "version": "0.4.0",
+        "version": APP_VERSION,
         "fts_enabled": db.fts_enabled,
         "capabilities": caps,
     }

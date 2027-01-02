@@ -1,9 +1,20 @@
-# Mimir *(Working Title · Alpha)*
+<div align="center">
+
+<img src="assets/logo_banner.png" width="560" alt="Mimir Logo">
+
+# Mimir
 
 > **Understand everything.**  
 > Give it information. Get understanding.
 
-Mimir is a local-first intelligent understanding system built with **FastAPI + SQLite FTS5 + Hybrid AI**. It turns voice sessions, documents, spreadsheets, images, web links, and pasted thoughts into structured notes, decisions, highlights, citations, and actionable tasks.
+[![Latest Release](https://img.shields.io/badge/Release-v1.0.0-8b5cf6.svg?style=flat-square)](https://github.com/Amlan-Sarkar/Mimir/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-38bdf8.svg?style=flat-square)](LICENSE)
+[![Platform: Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4.svg?style=flat-square&logo=windows)](https://github.com/Amlan-Sarkar/Mimir/releases)
+[![Execution: Local-First](https://img.shields.io/badge/Privacy-Local--First-10b981.svg?style=flat-square)](https://github.com/Amlan-Sarkar/Mimir)
+
+</div>
+
+Mimir is a local-first intelligent understanding desktop application built with **FastAPI + SQLite FTS5 + Hybrid Semantic Retrieval & AI**. It turns voice sessions, audio recordings, documents, spreadsheets, images, web links, and pasted thoughts into structured notes, decisions, highlights, citations, and actionable tasks.
 
 ---
 
@@ -19,7 +30,7 @@ Mimir is a local-first intelligent understanding system built with **FastAPI + S
 
 ---
 
-## Implemented Features (`v0.4.0`)
+## Core Capabilities (`v1.0.0`)
 
 1. **Home:** Live metrics (`Knowledge Items`, `Voice & Audio Sessions`, `Pending Actions`, `Decisions`), pending action snapshots, and recent sessions.
 2. **Capture:**
@@ -31,14 +42,17 @@ Mimir is a local-first intelligent understanding system built with **FastAPI + S
 
 ---
 
-## Quick Start
+## Download or Run
+
+- **Windows Desktop Installer (Recommended):** Download **`Mimir-Setup.exe`** or portable **`Mimir-Windows-x64.zip`** from [**GitHub Releases**](https://github.com/Amlan-Sarkar/Mimir/releases/tag/v1.0.0).
+- **Run from Source:**
 
 ```sh
 pip install -r requirements.txt
-python -m uvicorn backend.app:app --host 127.0.0.1 --port 8765
+python app.py
 ```
 
-Then open `http://127.0.0.1:8765` (or run `start.bat` on Windows).
+Or run `start.bat` on Windows to open in your browser (`http://127.0.0.1:8765`).
 
 ### Running Tests
 
