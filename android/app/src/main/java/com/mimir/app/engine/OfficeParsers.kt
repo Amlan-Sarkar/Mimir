@@ -169,11 +169,11 @@ object OfficeParsers {
             var rowVals: MutableList<String>? = null
             var cellType = ""
             var event = parser.eventType
-            while (event != XmlPullParser.END_DOCUMENT) {
+            loop@ while (event != XmlPullParser.END_DOCUMENT) {
                 when (event) {
                     XmlPullParser.START_TAG -> when (parser.name) {
                         "row" -> {
-                            if (rowCount++ > 120) break
+                            if (rowCount++ > 120) break@loop
                             rowVals = mutableListOf()
                         }
                         "c" -> cellType = parser.getAttributeValue(null, "t") ?: ""

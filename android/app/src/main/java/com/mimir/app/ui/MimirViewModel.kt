@@ -416,9 +416,13 @@ class MimirViewModel(application: Application) : AndroidViewModel(application) {
                 val items = db.listItems(collectionId = scopeCol, limit = 200)
                 val tasks = db.listTasks("all")
                 val settings = db.getSettings()
-                val res = kotlinx.coroutines.runBlocking {
-                    CloudAiClient.askHybrid(q, items, tasks, settings, if (scopeCol != null) "collection:$scopeCol" else "all")
-                }
+                val res = CloudAiClient.askHybrid(
+                    q,
+                    items,
+                    tasks,
+                    settings,
+                    if (scopeCol != null) "collection:$scopeCol" else "all"
+                )
                 db.saveAskExchange(res)
             }
             _uiState.update { it.copy(isBusy = false) }
