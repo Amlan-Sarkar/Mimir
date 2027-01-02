@@ -2,6 +2,14 @@
 
 All notable releases of Mimir are documented here.
 
+## [1.1.0]
+
+- **Native Android Edition (`Mimir/android/` — Kotlin + Jetpack Compose):**
+  - Added standalone `com.mimir.app` Android app (`minSdk 24`, `targetSdk 34`) featuring 5 native screens (**Home**, **Capture**, **Library**, **Tasks**, **Ask AI**) and Material 3 obsidian + Cyan-to-Violet Ribbon branding.
+  - On-device **SQLite FTS5/FTS4 + 256-dim semantic RRF search**, pure-Kotlin offline task/decision/entity/question extractor, cross-document conflict analysis, collections graph, inline task edit & duplicate merge, and **Trace to Source** quote highlighting.
+  - Added **Google ML Kit OCR (Latin + Devanagari)**, **PdfBox-Android + PdfRenderer OCR** PDF extraction, pure-Kotlin **DOCX / PPTX / XLSX / CSV** parsers, **Android Share Sheet receiver** (`ACTION_SEND` / `ACTION_SEND_MULTIPLE` for text, URLs, images, PDFs, audio), live dictation + `.m4a` audio capture, **Gemini / OpenAI / Ollama BYOK**, and two-way `mimir-vault-v1` backup sync with Windows Desktop.
+  - Added signed `Mimir-Android.apk` CI & dual-platform GitHub Release pipeline.
+
 ## [1.0.0]
 
 - **Official Mimir Desktop Edition (`Windows x64`):**

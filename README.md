@@ -7,9 +7,10 @@
 > **Understand everything.**  
 > Give it information. Get understanding.
 
-[![Latest Release](https://img.shields.io/badge/Release-v1.0.0-8b5cf6.svg?style=flat-square)](https://github.com/Amlan-Sarkar/Mimir/releases)
+[![Latest Release](https://img.shields.io/badge/Release-v1.1.0-8b5cf6.svg?style=flat-square)](https://github.com/Amlan-Sarkar/Mimir/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-38bdf8.svg?style=flat-square)](LICENSE)
-[![Platform: Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4.svg?style=flat-square&logo=windows)](https://github.com/Amlan-Sarkar/Mimir/releases/tag/v1.0.0)
+[![Platform: Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4.svg?style=flat-square&logo=windows)](https://github.com/Amlan-Sarkar/Mimir/releases/tag/v1.1.0)
+[![Platform: Android](https://img.shields.io/badge/Android-7.0%2B-3ddc84.svg?style=flat-square&logo=android)](https://github.com/Amlan-Sarkar/Mimir/releases/tag/v1.1.0)
 [![Execution: Local-First](https://img.shields.io/badge/Privacy-Local--First-10b981.svg?style=flat-square)](#core-architecture-local-first--hybrid-ai)
 
 [**Download**](#download-or-run) · [**Core Architecture**](#core-architecture-local-first--hybrid-ai) · [**Capabilities**](#core-capabilities-v100) · [**Project Structure**](#project-structure)
@@ -32,7 +33,7 @@ Mimir is a local-first intelligent understanding desktop application built with 
 
 ---
 
-## Core Capabilities (`v1.0.0`)
+## Core Capabilities (`v1.1.0`)
 
 1. **Home:** Live metrics (`Knowledge Items`, `Voice & Audio Sessions`, `Pending Actions`, `Decisions`), pending action snapshots, and recent sessions.
 2. **Capture:**
@@ -46,13 +47,14 @@ Mimir is a local-first intelligent understanding desktop application built with 
 
 ## Download or Run
 
-### Windows Desktop (`v1.0.0`)
+### Windows Desktop & Android (`v1.1.0`)
 
-| Package | Format | Direct Download (`v1.0.0`) | Latest Mirror |
+| Package | Platform / Format | Direct Download (`v1.1.0`) | Latest Mirror |
 | :--- | :--- | :--- | :--- |
-| **Mimir Setup** *(Recommended)* | `.exe` Per-User Installer | [**Download Mimir-Setup.exe**](https://github.com/Amlan-Sarkar/Mimir/releases/download/v1.0.0/Mimir-Setup.exe) | [Latest Installer Mirror](https://github.com/Amlan-Sarkar/Mimir/releases/latest/download/Mimir-Setup.exe) |
-| **Mimir Portable** | Standalone `.zip` | [**Download Mimir-Windows-x64.zip**](https://github.com/Amlan-Sarkar/Mimir/releases/download/v1.0.0/Mimir-Windows-x64.zip) | [Latest ZIP Mirror](https://github.com/Amlan-Sarkar/Mimir/releases/latest/download/Mimir-Windows-x64.zip) |
-| **Checksums** | `SHA256SUMS.txt` | [**Verify Hashes**](https://github.com/Amlan-Sarkar/Mimir/releases/download/v1.0.0/SHA256SUMS.txt) | — |
+| **Mimir for Android** | Signed `.apk` (`Android 7.0+`) | [**Download Mimir-Android.apk**](https://github.com/Amlan-Sarkar/Mimir/releases/download/v1.1.0/Mimir-Android.apk) | [Latest APK Mirror](https://github.com/Amlan-Sarkar/Mimir/releases/latest/download/Mimir-Android.apk) |
+| **Mimir Setup** *(Recommended)* | Windows `.exe` Installer | [**Download Mimir-Setup.exe**](https://github.com/Amlan-Sarkar/Mimir/releases/download/v1.1.0/Mimir-Setup.exe) | [Latest Installer Mirror](https://github.com/Amlan-Sarkar/Mimir/releases/latest/download/Mimir-Setup.exe) |
+| **Mimir Portable** | Windows Standalone `.zip` | [**Download Mimir-Windows-x64.zip**](https://github.com/Amlan-Sarkar/Mimir/releases/download/v1.1.0/Mimir-Windows-x64.zip) | [Latest ZIP Mirror](https://github.com/Amlan-Sarkar/Mimir/releases/latest/download/Mimir-Windows-x64.zip) |
+| **Checksums** | `SHA256SUMS.txt` | [**Verify Hashes**](https://github.com/Amlan-Sarkar/Mimir/releases/download/v1.1.0/SHA256SUMS.txt) | — |
 
 ### Run from Source
 
@@ -76,8 +78,14 @@ python -m unittest discover -s tests -v
 ```text
 Mimir/
 ├── .github/workflows/
-│   ├── ci.yml                     # Ubuntu CI (tesseract-ocr, ffmpeg, unittest)
-│   └── release.yml                # Windows PyInstaller + Inno Setup installer + SHA256SUMS
+│   ├── ci.yml                     # Desktop pytest/unittest + Android APK & unit tests
+│   └── release.yml                # Windows Setup/ZIP + Android APK + SHA256SUMS
+├── android/                       # Standalone native Kotlin + Jetpack Compose Android app
+│   └── app/src/main/java/com/mimir/app/
+│       ├── data/                  # Local SQLite FTS5/FTS4 + vector embeddings database
+│       ├── engine/                # Offline NLP, RRF search, OCR, PDF, Office & BYOK AI
+│       ├── voice/                 # SpeechRecognizer dictation & .m4a MediaRecorder
+│       └── ui/                    # 5-screen Material 3 Compose UI + Settings sheet
 ├── assets/                        # App icons (logo.png, logo_banner.png, Mimir.ico, splash.png)
 ├── backend/
 │   ├── app.py                     # FastAPI routes, file uploads, collections, tasks, backup

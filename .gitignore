@@ -7,7 +7,11 @@ __pycache__/
 venv/
 .pytest_cache/
 .env
-data/
-dist/
-build/
+/data/
+/dist/
+/build/
 .DS_Store
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties

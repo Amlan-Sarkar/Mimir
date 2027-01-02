@@ -1,0 +1,2 @@
+-dontwarn org.apache.commons.logging.**
+-dontwarn org.bouncycastle.**

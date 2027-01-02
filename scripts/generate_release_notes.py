@@ -4,7 +4,7 @@ import sys
 
 
 def main() -> None:
-    tag = sys.argv[1] if len(sys.argv) > 1 else "v1.0.0"
+    tag = sys.argv[1] if len(sys.argv) > 1 else "v1.1.0"
     ver = tag.lstrip("v")
 
     notes = ""
@@ -44,6 +44,16 @@ def main() -> None:
                 + f"\n\n*Full checksums file also attached: [SHA256SUMS.txt](https://github.com/Amlan-Sarkar/Mimir/releases/download/{tag}/SHA256SUMS.txt)*\n"
             )
 
+    has_apk = (
+        os.path.exists("Mimir-Android.apk")
+        or os.path.exists(os.path.join("release-assets", "Mimir-Android.apk"))
+    )
+    android_link = (
+        f"[Download Mimir-Android.apk](https://github.com/Amlan-Sarkar/Mimir/releases/download/{tag}/Mimir-Android.apk)"
+        if has_apk
+        else "*APK artifact not attached to this build.*"
+    )
+
     body = f"""### What's New in Mimir {tag}
 {notes}
 
@@ -56,7 +66,15 @@ def main() -> None:
 | **Mimir Setup *(Recommended)*** | `.exe` Per-User Installer | [Download Mimir-Setup.exe](https://github.com/Amlan-Sarkar/Mimir/releases/download/{tag}/Mimir-Setup.exe) |
 | **Mimir Portable** | Standalone `.zip` | [Download Mimir-Windows-x64.zip](https://github.com/Amlan-Sarkar/Mimir/releases/download/{tag}/Mimir-Windows-x64.zip) |
 
-*Runs locally via native WebView2 window with startup splash screen and offline SQLite `FTS5` + semantic retrieval (`pytesseract`/`RapidOCR`, `FFmpeg` + `faster-whisper`, or optional Gemini / OpenAI / Ollama BYOK).*
+---
+
+### Android Native Edition (Kotlin + Jetpack Compose)
+
+| Platform | Package | Direct Link |
+| :--- | :--- | :--- |
+| **Android 7.0+ (`minSdk 24`)** | Signed Release APK | {android_link} |
+
+*Local-first SQLite FTS5 + semantic RRF retrieval, offline heuristic extraction, ML Kit OCR (Latin + Devanagari), PdfBox PDFs, live mic & `.m4a` recording, Android Share Sheet integration, and optional Gemini / OpenAI / Ollama BYOK.*
 {checksums_block}
 """
     with open("release_body.md", "w", encoding="utf-8") as f:
