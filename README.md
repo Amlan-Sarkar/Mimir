@@ -12,6 +12,8 @@
 [![Platform: Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4.svg?style=flat-square&logo=windows)](https://github.com/Amlan-Sarkar/Mimir/releases)
 [![Execution: Local-First](https://img.shields.io/badge/Privacy-Local--First-10b981.svg?style=flat-square)](https://github.com/Amlan-Sarkar/Mimir)
 
+</div>
+
 Mimir is a local-first intelligent understanding desktop application built with **FastAPI + SQLite FTS5 + Hybrid Semantic Retrieval & AI**. It turns voice sessions, audio recordings, documents, spreadsheets, images, web links, and pasted thoughts into structured notes, decisions, highlights, citations, and actionable tasks.
 
 ---
